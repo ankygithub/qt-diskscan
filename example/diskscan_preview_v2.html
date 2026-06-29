@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁盘扫描报告</title>
+<style>
+:root { --bg: #f5f0e8; --bg-warm: #ede7dd; --surface: #faf8f5; --surface-hover: #f0ece6; --text: #2d2a26; --text-secondary: #5c5650; --text-muted: #8a837c; --border: #ddd6cc; --border-light: #e8e2d8; --accent: #1e3a5f; --accent-light: #3d6a9e; --accent-bg: rgba(30,58,95,0.06); --radius: 10px; --radius-sm: 6px; --shadow: 0 1px 2px rgba(45,42,38,0.06), 0 4px 12px rgba(45,42,38,0.04); --shadow-hover: 0 2px 4px rgba(45,42,38,0.08), 0 8px 24px rgba(45,42,38,0.06); --sidebar-width: 260px; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+.sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-width); height: 100vh; background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 28px 20px; z-index: 100; box-shadow: 2px 0 12px rgba(0,0,0,0.04); }
+.sidebar-brand { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.sidebar-subtitle { font-size: 11px; color: var(--text-muted); margin-bottom: 24px; }
+.sidebar-divider { height: 1px; background: var(--border-light); margin: 16px 0; }
+.sidebar-section-title { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px; }
+.toc-list { list-style: none; }
+.toc-link { display: block; padding: 6px 10px; border-radius: 6px; color: var(--text-secondary); text-decoration: none; font-size: 13px; transition: all 0.2s; border-left: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc-link:hover { background: var(--accent-bg); color: var(--accent); border-left-color: var(--accent-light); }
+.toc-link.active { background: var(--accent-bg); color: var(--accent); border-left-color: var(--accent); font-weight: 500; }
+.toc-badge { display: inline-block; font-size: 10px; color: var(--text-muted); margin-left: 4px; font-family: monospace; }
+.main { margin-left: var(--sidebar-width); min-height: 100vh; position: relative; z-index: 1; }
+.container { max-width: 860px; margin: 0 auto; padding: 48px 40px; }
+.hero { text-align: center; padding: 32px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.hero-title { font-size: 32px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.hero-meta { font-size: 14px; color: var(--text-muted); }
+.hero-meta span { margin: 0 8px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 40px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: var(--shadow); }
+.stat-value { font-family: monospace; font-size: 26px; font-weight: 500; color: var(--accent); margin-bottom: 4px; }
+.stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.type-bar { display: flex; height: 32px; border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+.type-segment { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.2); min-width: 40px; }
+.type-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 40px; }
+.type-legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.type-dot { width: 10px; height: 10px; border-radius: 3px; }
+.search-section { margin-bottom: 24px; }
+.search-box { width: 100%; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 14px; outline: none; }
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; margin-bottom: 40px; }
+.data-table th { text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 2px solid var(--border); }
+.data-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
+.data-table tr:hover td { background: var(--surface-hover); }
+.data-table .size { font-family: monospace; font-weight: 500; }
+.dir-card { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.dir-card.depth-2 { margin-left: 28px; border-left: 3px solid #c5d9ed; }
+.dir-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.dir-card-title { font-size: 17px; font-weight: 600; color: var(--text); }
+.dir-card-path { font-size: 12px; color: var(--text-muted); font-family: monospace; margin-top: 4px; }
+.dir-card-meta { font-size: 13px; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+.dir-card-meta strong { color: var(--accent); font-family: monospace; }
+.file-list { margin-top: 12px; border-top: 1px solid var(--border-light); padding-top: 12px; }
+.file-list-header { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.file-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--border-light); font-size: 13px; }
+.file-name { color: var(--text-secondary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 16px; }
+.file-size { font-family: monospace; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.file-toggle { cursor: pointer; color: var(--accent-light); font-size: 12px; margin-top: 6px; }
+.file-toggle:hover { text-decoration: underline; }
+.children-wrapper { margin-top: 12px; }
+.children-wrapper.collapsed { display: none; }
+.toggle-btn { cursor: pointer; user-select: none; margin-right: 8px; font-size: 12px; color: var(--text-muted); display: inline-block; width: 16px; text-align: center; }
+.aggregate-note { font-size: 13px; color: var(--text-muted); padding: 8px 0; font-style: italic; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+<div class="sidebar-brand">磁盘扫描报告</div>
+<div class="sidebar-subtitle">K: 移速1TB</div>
+<div class="sidebar-divider"></div>
+<div class="sidebar-section-title">目录导航</div>
+<ul class="toc-list">
+<li class="toc-item"><a href="#summary" class="toc-link" data-target="summary">📋 目录概要</a></li>
+<li class="toc-item"><a href="#dir-1150959894" class="toc-link" data-target="dir-1150959894">移速115Downloads<span class="toc-badge">287.94 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-2029284386" class="toc-link" data-target="dir-2029284386">593NHMSG集合-中目黑人妻按摩<span class="toc-badge">68.72 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-207301260" class="toc-link" data-target="dir-207301260">町村小夜子<span class="toc-badge">68.15 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1138305127" class="toc-link" data-target="dir-1138305127">有码<span class="toc-badge">66.35 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1260339945" class="toc-link" data-target="dir-1260339945">Pacopacomama2024下载<span class="toc-badge">62.14 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-794310027" class="toc-link" data-target="dir-794310027">日系按摩合集<span class="toc-badge">19.99 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1239007690" class="toc-link" data-target="dir-1239007690">麻豆传媒系列连续剧【新婚妻子与菜老板】上下集2部, 苏畅，李蓉蓉主演<span class="toc-badge">2.57 GB</span></a></li>
+<li class="toc-item"><a href="#dir-87625498" class="toc-link" data-target="dir-87625498">洋葱学园<span class="toc-badge">204.81 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1362986472" class="toc-link" data-target="dir-1362986472">洋葱学园【新版初中】<span class="toc-badge">78.28 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1923125485" class="toc-link" data-target="dir-1923125485">洋葱学院（高中全套课程）<span class="toc-badge">69.97 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-772497957" class="toc-link" data-target="dir-772497957">初中洋葱学园<span class="toc-badge">41.95 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-137808694" class="toc-link" data-target="dir-137808694">学而思<span class="toc-badge">13.59 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-943949171" class="toc-link" data-target="dir-943949171">2025版学而思初中数学四维三难教材同步刷题集[pdf]<span class="toc-badge">1012.47 MB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1564004015" class="toc-link" data-target="dir-1564004015">通用版金牌提分辅导书(赠送电子书)<span class="toc-badge">39.49 MB</span></a></li>
+<li class="toc-item"><a href="#dir-735625711" class="toc-link" data-target="dir-735625711">电子书<span class="toc-badge">21.07 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-1011412879" class="toc-link" data-target="dir-1011412879">☆河图鲜网翠微合集<span class="toc-badge">20.04 GB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-528334109" class="toc-link" data-target="dir-528334109">经典完本军事历史类小说收藏集<span class="toc-badge">506.28 MB</span></a></li>
+<li class="toc-item"><a href="#dir-2104676865" class="toc-link" data-target="dir-2104676865">driver<span class="toc-badge">206.09 MB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-96729326" class="toc-link" data-target="dir-96729326">amd_chipset_drivers_am4_am5<span class="toc-badge">62.61 MB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-955357849" class="toc-link" data-target="dir-955357849">realtek_pcielan_w10<span class="toc-badge">22.36 MB</span></a></li>
+<li class="toc-item" style="padding-left:28px;"><a href="#dir-745124729" class="toc-link" data-target="dir-745124729">amd_wifi_driver<span class="toc-badge">10.10 MB</span></a></li>
+<li class="toc-item"><a href="#dir-857937162" class="toc-link" data-target="dir-857937162">CloudMusic<span class="toc-badge">0.00 B</span></a></li>
+</ul>
+</aside>
+<main class="main">
+<div class="container">
+<div class="hero">
+<h1 class="hero-title">K: 移速1TB</h1>
+<div class="hero-meta"><span>📅 2026-06-27 12:58:24.494039</span><span>💾 931.50 GB</span><span>📁 5570</span><span>📄 270530</span></div>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-value">931.50 GB</div><div class="stat-label">总容量</div></div>
+<div class="stat-card"><div class="stat-value">5570</div><div class="stat-label">目录数</div></div>
+<div class="stat-card"><div class="stat-value">270530</div><div class="stat-label">文件数</div></div>
+<div class="stat-card"><div class="stat-value">5</div><div class="stat-label">根目录</div></div>
+</div>
+
+
+<div class="search-section"><input type="text" class="search-box" id="searchBox" placeholder="搜索目录或文件名..."></div>
+<div class="summary-section" id="summary">
+<h2>目录概要</h2>
+<table class="data-table">
+<tr><th>目录名</th><th>大小</th><th>文件数</th><th>子目录</th></tr>
+<tr><td><a href="#dir-1150959894">移速115Downloads</a></td><td class="size">287.94 GB</td><td>160</td><td>10</td></tr>
+<tr><td><a href="#dir-87625498">洋葱学园</a></td><td class="size">204.81 GB</td><td>10662</td><td>3788</td></tr>
+<tr><td><a href="#dir-735625711">电子书</a></td><td class="size">21.07 GB</td><td>26508</td><td>1662</td></tr>
+<tr><td><a href="#dir-2104676865">driver</a></td><td class="size">206.09 MB</td><td>622</td><td>105</td></tr>
+<tr><td><a href="#dir-857937162">CloudMusic</a></td><td class="size">0.00 B</td><td>0</td><td>0</td></tr>
+</table></div>
+<h2>详细信息</h2>
+<div class="dir-card depth-1" id="dir-1150959894">
+<div class="dir-card-header"><div><div class="dir-card-title">移速115Downloads</div><div class="dir-card-path">K:\移速115Downloads</div></div><div class="dir-card-meta"><strong>287.94 GB</strong><br>160 文件 · 10 子目录</div></div>
+<div class="children-wrapper">
+<div class="dir-card depth-2" id="dir-2029284386">
+<div class="dir-card-header"><div><div class="dir-card-title">593NHMSG集合-中目黑人妻按摩</div><div class="dir-card-path">593NHMSG集合-中目黑人妻按摩</div></div><div class="dir-card-meta"><strong>68.72 GB</strong><br>54 文件 · 0 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">hhd800.com@593NHMSG-015.mp4</span><span class="file-size">1.95 GB</span></div>
+<div class="file-item"><span class="file-name">hhd800.com@593NHMSG-014.mp4</span><span class="file-size">1.95 GB</span></div>
+<div class="file-item"><span class="file-name">kcf9.com@593NHMSG-031中文字幕.mp4</span><span class="file-size">1.90 GB</span></div>
+<div class="file-item"><span class="file-name">rh2048.com@593NHMSG-027.mp4</span><span class="file-size">1.82 GB</span></div>
+<div class="file-item"><span class="file-name">gg5.co@593NHMSG-020-C_GG5.mp4</span><span class="file-size">1.74 GB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-207301260">
+<div class="dir-card-header"><div><div class="dir-card-title">町村小夜子</div><div class="dir-card-path">町村小夜子</div></div><div class="dir-card-meta"><strong>68.15 GB</strong><br>38 文件 · 0 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">SSDV-31.mp4</span><span class="file-size">3.86 GB</span></div>
+<div class="file-item"><span class="file-name">110316_195-paco-1080p.mp4</span><span class="file-size">3.47 GB</span></div>
+<div class="file-item"><span class="file-name">RHJ-212.mp4</span><span class="file-size">3.16 GB</span></div>
+<div class="file-item"><span class="file-name">RHJ150.mp4</span><span class="file-size">3.08 GB</span></div>
+<div class="file-item"><span class="file-name">053119_103-paco-1080p.mp4</span><span class="file-size">2.89 GB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-1138305127">
+<div class="dir-card-header"><div><div class="dir-card-title">有码</div><div class="dir-card-path">有码</div></div><div class="dir-card-meta"><strong>66.35 GB</strong><br>20 文件 · 0 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">SONE-360 義父にレ●プされ駄目とわかっていても濡れてしまう清純妻 河北彩伽.mp4</span><span class="file-size">8.53 GB</span></div>
+<div class="file-item"><span class="file-name">SONE-311河北彩花 .mp4</span><span class="file-size">8.03 GB</span></div>
+<div class="file-item"><span class="file-name">Midv-790她的姐姐是Ultra Blove Q杯！ hami牛奶没有胸罩，我很想被大型派诱惑... himari.mp4</span><span class="file-size">6.06 GB</span></div>
+<div class="file-item"><span class="file-name">ngod-229 沼った妻 平岡里枝子.mp4</span><span class="file-size">5.54 GB</span></div>
+<div class="file-item"><span class="file-name">[JUQ-909]复仇的堕落过去，如果和看不起我的同学·美花再会的话，会过著幸福的婚姻生活--。为了把所有的东西都弄坏了，秘密地把它变成了春药。澄河美花.mp4</span><span class="file-size">5.07 GB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-1260339945">
+<div class="dir-card-header"><div><div class="dir-card-title">Pacopacomama2024下载</div><div class="dir-card-path">Pacopacomama2024下载</div></div><div class="dir-card-meta"><strong>62.14 GB</strong><br>37 文件 · 4 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">ALDN-045 義母さんだって孕みたい。 奈良崎みづき.mp4</span><span class="file-size">5.07 GB</span></div>
+<div class="file-item"><span class="file-name">(1pondo)(012915_018)CLUB ONE　村上涼子.avi</span><span class="file-size">2.07 GB</span></div>
+<div class="file-item"><span class="file-name">paco_030621_443- 朝宮涼子スッピン熟女 〜 素顔も中々イケてるおばさん 〜.mp4</span><span class="file-size">1.80 GB</span></div>
+<div class="file-item"><span class="file-name">paco_010921_417 主婦どっきり 26 ～ 淫乱ワキ毛おばさんブチ切れ！～ 朝宮涼子 (Ryoko Asamiya) .mp4</span><span class="file-size">1.78 GB</span></div>
+<div class="file-item"><span class="file-name">paco_(031518_235)素人奥様初撮りドキュメント 60 森下夕子.mp4</span><span class="file-size">1.78 GB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-794310027">
+<div class="dir-card-header"><div><div class="dir-card-title">日系按摩合集</div><div class="dir-card-path">日系按摩合集</div></div><div class="dir-card-meta"><strong>19.99 GB</strong><br>9 文件 · 0 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">765ORECS-146 在不允许触摸的男士美容院工作并预约等待3个月的神圣男士美容院的无限射精和生中出插入松田22岁山本26岁.mp4</span><span class="file-size">3.47 GB</span></div>
+<div class="file-item"><span class="file-name">393OTIM-393 渗透和实际插入可用，渗透男士商店 AYU、YUI.mp4</span><span class="file-size">3.23 GB</span></div>
+<div class="file-item"><span class="file-name">393OTIM-392 Undercover 插入性能可用 Undercover 男士商店 NANA、MADOKA.mp4</span><span class="file-size">3.08 GB</span></div>
+<div class="file-item"><span class="file-name">DDH-264 【Men-S隐藏摄像头】提名率压倒性第一的美女大胸理疗师.mp4</span><span class="file-size">2.15 GB</span></div>
+<div class="file-item"><span class="file-name">230OREMO-193 海小姐按摩.mp4</span><span class="file-size">2.00 GB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-1239007690">
+<div class="dir-card-header"><div><div class="dir-card-title">麻豆传媒系列连续剧【新婚妻子与菜老板】上下集2部, 苏畅，李蓉蓉主演</div><div class="dir-card-path">麻豆传媒系列连续剧【新婚妻子与菜老板】上下集2部, 苏畅，李蓉蓉主演</div></div><div class="dir-card-meta"><strong>2.57 GB</strong><br>2 文件 · 0 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">【新婚妻子与菜老板】上下集2部, 苏畅，李蓉蓉主演.mp4</span><span class="file-size">1.31 GB</span></div>
+<div class="file-item"><span class="file-name">新婚妻子与菜老板（下）变态夫妻换伴乱交_MDSR_0007_2.mp4</span><span class="file-size">1.26 GB</span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="dir-card depth-1" id="dir-87625498">
+<div class="dir-card-header"><div><div class="dir-card-title">洋葱学园</div><div class="dir-card-path">K:\洋葱学园</div></div><div class="dir-card-meta"><strong>204.81 GB</strong><br>10662 文件 · 3788 子目录</div></div>
+<div class="children-wrapper">
+<div class="dir-card depth-2" id="dir-1362986472">
+<div class="dir-card-header"><div><div class="dir-card-title">洋葱学园【新版初中】</div><div class="dir-card-path">洋葱学园【新版初中】</div></div><div class="dir-card-meta"><strong>78.28 GB</strong><br>3018 文件 · 1721 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-1923125485">
+<div class="dir-card-header"><div><div class="dir-card-title">洋葱学院（高中全套课程）</div><div class="dir-card-path">洋葱学院（高中全套课程）</div></div><div class="dir-card-meta"><strong>69.97 GB</strong><br>3510 文件 · 1325 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-772497957">
+<div class="dir-card-header"><div><div class="dir-card-title">初中洋葱学园</div><div class="dir-card-path">初中洋葱学园</div></div><div class="dir-card-meta"><strong>41.95 GB</strong><br>1248 文件 · 561 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-137808694">
+<div class="dir-card-header"><div><div class="dir-card-title">学而思</div><div class="dir-card-path">学而思</div></div><div class="dir-card-meta"><strong>13.59 GB</strong><br>643 文件 · 40 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">学而思秘籍·初中化学实验【更多资源请访问：Tuostudy.com】(1).pdf</span><span class="file-size">69.83 MB</span></div>
+<div class="file-item"><span class="file-name">学而思秘籍·初中化学实验【更多资源请访问：Tuostudy.com】.pdf</span><span class="file-size">69.83 MB</span></div>
+<div class="file-item"><span class="file-name">学而思秘籍·初中化学推断计算【更多资源请访问：Tuostudy.com】.pdf</span><span class="file-size">58.37 MB</span></div>
+<div class="file-item"><span class="file-name">学而思秘籍·初中数学几何辅助线【更多资源请访问：Tuostudy.com】.pdf</span><span class="file-size">50.17 MB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-943949171">
+<div class="dir-card-header"><div><div class="dir-card-title">2025版学而思初中数学四维三难教材同步刷题集[pdf]</div><div class="dir-card-path">2025版学而思初中数学四维三难教材同步刷题集[pdf]</div></div><div class="dir-card-meta"><strong>1012.47 MB</strong><br>2214 文件 · 132 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-1564004015">
+<div class="dir-card-header"><div><div class="dir-card-title">通用版金牌提分辅导书(赠送电子书)</div><div class="dir-card-path">通用版金牌提分辅导书(赠送电子书)</div></div><div class="dir-card-meta"><strong>39.49 MB</strong><br>29 文件 · 3 子目录</div></div>
+</div>
+</div>
+</div>
+<div class="dir-card depth-1" id="dir-735625711">
+<div class="dir-card-header"><div><div class="dir-card-title">电子书</div><div class="dir-card-path">K:\电子书</div></div><div class="dir-card-meta"><strong>21.07 GB</strong><br>26508 文件 · 1662 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">160本经典完本军事历史类小说收藏集.zip</span><span class="file-size">506.32 MB</span></div>
+<div class="file-item"><span class="file-name">《大唐双龙之重生边不负》（无删节全本）作者：wolui(一挽寒霜妩媚生).txt.txt</span><span class="file-size">1.24 MB</span></div>
+</div>
+<div class="children-wrapper">
+<div class="dir-card depth-2" id="dir-1011412879">
+<div class="dir-card-header"><div><div class="dir-card-title">☆河图鲜网翠微合集</div><div class="dir-card-path">☆河图鲜网翠微合集</div></div><div class="dir-card-meta"><strong>20.04 GB</strong><br>26486 文件 · 1656 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">翠微居.河图.无密码.rar</span><span class="file-size">1.60 GB</span></div>
+<div class="file-item"><span class="file-name">【河图小说】绯梦之都系列.rar</span><span class="file-size">117.46 MB</span></div>
+</div>
+</div>
+<div class="dir-card depth-2" id="dir-528334109">
+<div class="dir-card-header"><div><div class="dir-card-title">经典完本军事历史类小说收藏集</div><div class="dir-card-path">经典完本军事历史类小说收藏集</div></div><div class="dir-card-meta"><strong>506.28 MB</strong><br>14 文件 · 2 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">2、经典清末民初军事军阀完本历史小说典藏，加密QQ1302423952.7z</span><span class="file-size">264.52 MB</span></div>
+<div class="file-item"><span class="file-name">1、息、猫、独经典完本援助类书籍合集，加密QQ1302423952.7z</span><span class="file-size">170.47 MB</span></div>
+</div>
+</div>
+</div>
+<div class="aggregate-note">▸ 还有 2 个小目录（合计 48.52 MB，6 文件）未展开</div>
+</div>
+<div class="dir-card depth-1" id="dir-2104676865">
+<div class="dir-card-header"><div><div class="dir-card-title">driver</div><div class="dir-card-path">K:\driver</div></div><div class="dir-card-meta"><strong>206.09 MB</strong><br>622 文件 · 105 子目录</div></div>
+<div class="file-list">
+<div class="file-list-header">值得关注文件</div>
+<div class="file-item"><span class="file-name">amd_chipset_drivers_am4_am5.zip</span><span class="file-size">62.33 MB</span></div>
+</div>
+<div class="children-wrapper">
+<div class="dir-card depth-2" id="dir-96729326">
+<div class="dir-card-header"><div><div class="dir-card-title">amd_chipset_drivers_am4_am5</div><div class="dir-card-path">amd_chipset_drivers_am4_am5</div></div><div class="dir-card-meta"><strong>62.61 MB</strong><br>1 文件 · 1 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-955357849">
+<div class="dir-card-header"><div><div class="dir-card-title">realtek_pcielan_w10</div><div class="dir-card-path">realtek_pcielan_w10</div></div><div class="dir-card-meta"><strong>22.36 MB</strong><br>592 文件 · 100 子目录</div></div>
+</div>
+<div class="dir-card depth-2" id="dir-745124729">
+<div class="dir-card-header"><div><div class="dir-card-title">amd_wifi_driver</div><div class="dir-card-path">amd_wifi_driver</div></div><div class="dir-card-meta"><strong>10.10 MB</strong><br>22 文件 · 1 子目录</div></div>
+</div>
+</div>
+</div>
+<div class="dir-card depth-1" id="dir-857937162">
+<div class="dir-card-header"><div><div class="dir-card-title">CloudMusic</div><div class="dir-card-path">K:\CloudMusic</div></div><div class="dir-card-meta"><strong>0.00 B</strong><br>0 文件 · 0 子目录</div></div>
+</div>
+
+</div>
+</main>
+<script>
+document.getElementById('searchBox').addEventListener('input', function(e) {
+  const term = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.dir-card').forEach(function(card) {
+    const content = card.textContent.toLowerCase();
+    card.style.display = (!term || content.includes(term)) ? '' : 'none';
+  });
+});
+// 折叠按钮事件委托
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('toggle-btn')) {
+    const wrapper = e.target.closest('.dir-card').querySelector('.children-wrapper');
+    if (wrapper) {
+      wrapper.classList.toggle('collapsed');
+      e.target.textContent = wrapper.classList.contains('collapsed') ? '▶' : '▼';
+    }
+  }
+  if (e.target.classList.contains('file-toggle')) {
+    const list = e.target.previousElementSibling;
+    if (list && list.classList.contains('file-list')) {
+      list.classList.toggle('collapsed');
+      e.target.textContent = list.classList.contains('collapsed')
+        ? '▶ 展开 ' + e.target.dataset.remaining + ' 个文件'
+        : '▼ 收起 (' + e.target.dataset.shown + '/' + e.target.dataset.total + ')';
+    }
+  }
+});
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      document.querySelectorAll('.toc-link').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('data-target') === id) link.classList.add('active');
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('.dir-card').forEach(card => observer.observe(card));
+</script>
+</body>
+</html>

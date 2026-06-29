@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.spec
+
+# 用户数据（数据库、日志、配置文件 - 运行时自动生成）
+data/
+
+# 构建输出
+release/
+
+# UI 原型（非源代码）
+ui-design/
+
+# IDE
+.vscode/
+.idea/
+
+# 测试运行时缓存
+.pytest_cache/
+
+# 其他
+问题/
+
+# 系统文件
+Thumbs.db
+.DS_Store

@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI写作工具市场调研报告</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --text: #1f2937;
+            --text-secondary: #6b7280;
+            --bg: #ffffff;
+            --bg-secondary: #f9fafb;
+            --border: #e5e7eb;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --sidebar-width: 280px;
+            --content-max-width: 900px;
+            --font-size-base: 16px;
+        }
+        
+        /* 字体大小 */
+        [data-font-size="small"] {
+            --font-size-base: 14px;
+        }
+        
+        [data-font-size="medium"] {
+            --font-size-base: 16px;
+        }
+        
+        [data-font-size="large"] {
+            --font-size-base: 18px;
+        }
+        
+        /* 内容宽度 */
+        [data-content-width="default"] {
+            --content-max-width: 900px;
+        }
+        
+        [data-content-width="wide"] {
+            --content-max-width: 1100px;
+        }
+        
+        [data-content-width="wider"] {
+            --content-max-width: 1300px;
+        }
+        
+        [data-content-width="ultra-wide"] {
+            --content-max-width: 1600px;
+        }
+        
+        [data-content-width="fullscreen"] {
+            --content-max-width: 100%;
+        }
+        
+        /* 暗色主题 */
+        [data-theme="dark"] {
+            --text: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --bg: #111827;
+            --bg-secondary: #1f2937;
+            --border: #374151;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html {
+            font-size: var(--font-size-base);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            line-height: 1.7;
+            color: var(--text);
+            background: var(--bg);
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        /* 顶部导航栏 */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 1000;
+            transition: background 0.3s;
+        }
+        
+        [data-theme="dark"] .top-nav {
+            background: rgba(17, 24, 39, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .nav-logo {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .nav-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border);
+        }
+        
+        .nav-title {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 下拉菜单 */
+        .dropdown {
+            position: relative;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 280px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            padding: 16px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s;
+            z-index: 1001;
+        }
+        
+        .dropdown.active .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .dropdown-title {
+            font-size: 0.75em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .dropdown-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+        }
+        
+        .dropdown-option:hover {
+            background: var(--bg-secondary);
+        }
+        
+        .dropdown-option.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .dropdown-option-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 12px 0;
+        }
+        
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .nav-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--bg-secondary);
+        }
+        
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        .nav-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            width: var(--sidebar-width);
+            height: calc(100vh - 60px);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 24px;
+            transition: transform 0.3s, background 0.3s;
+            z-index: 100;
+        }
+        
+        [data-sidebar="hidden"] .sidebar {
+            transform: translateX(-100%);
+        }
+        
+        [data-sidebar="hidden"] .main-content {
+            margin-left: 0;
+        }
+        
+        .sidebar-title {
+            font-size: 0.8em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+        
+        .toc {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .toc-item {
+            margin-bottom: 4px;
+        }
+        
+        .toc-link {
+            display: block;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        
+        .toc-link:hover {
+            background: var(--bg);
+            color: var(--text);
+            border-left-color: var(--primary);
+        }
+        
+        .toc-link.active {
+            background: var(--bg);
+            color: var(--primary);
+            border-left-color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .toc-h1 { font-weight: 600; }
+        .toc-h2 { padding-left: 20px; }
+        .toc-h3 { padding-left: 36px; font-size: 0.85em; }
+        
+        /* 主内容区 */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: 60px;
+            min-height: calc(100vh - 60px);
+            transition: margin-left 0.3s;
+        }
+        
+        .container {
+            max-width: var(--content-max-width);
+            margin: 0 auto;
+            padding: 40px 32px;
+        }
+        
+        /* 目录页 */
+        .toc-page {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg) 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin: 32px 0;
+        }
+        
+        .toc-page-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .toc-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .toc-list-item {
+            padding: 12px 0;
+            border-bottom: 1px dashed var(--border);
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+        
+        .toc-list-item:last-child {
+            border-bottom: none;
+        }
+        
+        .toc-number {
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 60px;
+        }
+        
+        .toc-text {
+            flex: 1;
+            color: var(--text);
+        }
+        
+        .toc-page-num {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+        
+        /* Typography */
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 600;
+            line-height: 1.3;
+            margin-top: 2em;
+            margin-bottom: 0.8em;
+            scroll-margin-top: 80px;
+        }
+        
+        h1 { font-size: 2em; color: var(--primary); }
+        h2 { font-size: 1.5em; color: var(--text); border-left: 4px solid var(--primary); padding-left: 16px; }
+        h3 { font-size: 1.25em; color: var(--text-secondary); }
+        
+        p { margin-bottom: 1em; }
+        
+        /* Lists */
+        ul, ol {
+            margin-bottom: 1em;
+            padding-left: 2em;
+        }
+        
+        li { margin-bottom: 0.5em; }
+        
+        /* Blockquote */
+        blockquote {
+            border-left: 4px solid var(--border);
+            padding-left: 1em;
+            color: var(--text-secondary);
+            font-style: italic;
+            margin: 1em 0;
+        }
+        
+        /* Code */
+        code {
+            background: #f3f4f6;
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9em;
+        }
+        
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1em;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1em 0;
+        }
+        
+        pre code {
+            background: none;
+            padding: 0;
+        }
+        
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+            font-size: 0.95em;
+            box-shadow: var(--shadow);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        
+        th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 14px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:nth-child(even) {
+            background: var(--bg-secondary);
+        }
+        
+        tr:hover {
+            background: #f3f4f6;
+        }
+        
+        /* Custom Components */
+        .admonition {
+            border-radius: var(--radius);
+            padding: 20px;
+            margin: 1.5em 0;
+            border-left: 4px solid;
+            background: white;
+            box-shadow: var(--shadow);
+        }
+        
+        .admonition-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1em;
+        }
+        
+        .admonition.info {
+            background: #eff6ff;
+            border-color: var(--info);
+        }
+        .admonition.info .admonition-title { color: var(--info); }
+        
+        .admonition.success {
+            background: #ecfdf5;
+            border-color: var(--success);
+        }
+        .admonition.success .admonition-title { color: var(--success); }
+        
+        .admonition.warning {
+            background: #fffbeb;
+            border-color: var(--warning);
+        }
+        .admonition.warning .admonition-title { color: var(--warning); }
+        
+        .admonition.danger {
+            background: #fef2f2;
+            border-color: var(--danger);
+        }
+        .admonition.danger .admonition-title { color: var(--danger); }
+        
+        /* Compare box */
+        .compare-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 1.5em 0;
+        }
+        
+        @media (max-width: 768px) {
+            .compare-box {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .compare-item {
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        
+        .compare-item.left {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border-left: 4px solid var(--success);
+        }
+        
+        .compare-item.right {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .compare-title {
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+        
+        /* Steps */
+        .steps {
+            margin: 1.5em 0;
+            counter-reset: step;
+        }
+        
+        .step {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+        
+        .step:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 48px;
+            bottom: -24px;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--primary), transparent);
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        
+        .step-content {
+            flex: 1;
+            padding-top: 8px;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+            color: var(--text);
+        }
+        
+        /* Details */
+        .details {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin: 1.5em 0;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+        
+        .details-summary {
+            padding: 16px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-secondary);
+            transition: background 0.2s;
+        }
+        
+        .details-summary:hover {
+            background: #f3f4f6;
+        }
+        
+        .details-summary::before {
+            content: '▶';
+            font-size: 0.8em;
+            transition: transform 0.2s;
+        }
+        
+        .details[open] .details-summary::before {
+            transform: rotate(90deg);
+        }
+        
+        .details-content {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+        
+        /* Footer */
+        .footer {
+            margin-top: 60px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, white 100%);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+        
+        .footer p {
+            margin: 6px 0;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .nav-title {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 16px;
+            }
+            
+            .nav-btn span {
+                display: none;
+            }
+            
+            .nav-btn {
+                padding: 8px;
+            }
+            
+            .compare-box {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .top-nav,
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                margin-top: 0;
+            }
+            
+            .container {
+                max-width: 100%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="top-nav">
+        <div class="nav-left">
+            <span class="nav-logo">🔍 调研助手</span>
+            <span class="nav-divider"></span>
+            <span class="nav-title">AI写作工具市场调研报告</span>
+        </div>
+        <div class="nav-right">
+            <!-- 主题切换 -->
+            <button class="nav-btn" id="themeBtn" title="切换主题">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/>
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+                <span>主题</span>
+            </button>
+            
+            <!-- 显示设置下拉菜单 -->
+            <div class="dropdown" id="displayDropdown">
+                <button class="nav-btn" id="displayBtn" title="显示设置">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M3 9h18M9 21V9"/>
+                    </svg>
+                    <span>显示</span>
+                </button>
+                <div class="dropdown-menu">
+                    <!-- 字号设置 -->
+                    <div class="dropdown-title">字号</div>
+                    <div class="dropdown-option" data-font-size="small">
+                        <span class="dropdown-option-icon">A</span>
+                        <span>小</span>
+                    </div>
+                    <div class="dropdown-option active" data-font-size="medium">
+                        <span class="dropdown-option-icon">A</span>
+                        <span>中</span>
+                    </div>
+                    <div class="dropdown-option" data-font-size="large">
+                        <span class="dropdown-option-icon">A</span>
+                        <span>大</span>
+                    </div>
+                    
+                    <div class="dropdown-divider"></div>
+                    
+                    <!-- 内容宽度设置 -->
+                    <div class="dropdown-title">内容宽度</div>
+                    <div class="dropdown-option active" data-content-width="default">
+                        <span class="dropdown-option-icon">⊞</span>
+                        <span>默认</span>
+                    </div>
+                    <div class="dropdown-option" data-content-width="wide">
+                        <span class="dropdown-option-icon">⊞</span>
+                        <span>宽</span>
+                    </div>
+                    <div class="dropdown-option" data-content-width="wider">
+                        <span class="dropdown-option-icon">⊞</span>
+                        <span>更宽</span>
+                    </div>
+                    <div class="dropdown-option" data-content-width="ultra-wide">
+                        <span class="dropdown-option-icon">⊞</span>
+                        <span>超宽</span>
+                    </div>
+                    <div class="dropdown-option" data-content-width="fullscreen">
+                        <span class="dropdown-option-icon">⛶</span>
+                        <span>全屏</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 目录切换 -->
+            <button class="nav-btn active" id="sidebarBtn" title="切换侧边栏">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+                <span>目录</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 侧边栏目录 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-title">📑 目录</div>
+        <ul class="toc">
+            <li class="toc-item"><a href="#summary" class="toc-link toc-h1">执行摘要</a></li>
+            <li class="toc-item"><a href="#market-size" class="toc-link toc-h1">一、市场规模测算</a></li>
+            <li class="toc-item"><a href="#market-size-tam" class="toc-link toc-h2">1.1 TAM（总潜在市场）</a></li>
+            <li class="toc-item"><a href="#market-size-sam" class="toc-link toc-h2">1.2 SAM（可服务市场）</a></li>
+            <li class="toc-item"><a href="#market-size-som" class="toc-link toc-h2">1.3 SOM（可获得市场）</a></li>
+            <li class="toc-item"><a href="#competition" class="toc-link toc-h1">二、竞争格局分析</a></li>
+            <li class="toc-item"><a href="#competition-players" class="toc-link toc-h2">2.1 头部玩家</a></li>
+            <li class="toc-item"><a href="#competition-porter" class="toc-link toc-h2">2.2 Porter 五力评分</a></li>
+            <li class="toc-item"><a href="#deep-analysis" class="toc-link toc-h1">三、深度分析</a></li>
+            <li class="toc-item"><a href="#opportunities" class="toc-link toc-h1">四、机会提醒</a></li>
+            <li class="toc-item"><a href="#action-plan" class="toc-link toc-h1">五、后续行动清单</a></li>
+        </ul>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content" id="mainContent">
+        <div class="container">
+            <!-- 报告头部 -->
+            <header class="report-header">
+                <h1>AI写作工具市场调研报告</h1>
+                <div class="report-meta">
+                    <span>📊 调研对象：AI写作工具市场</span>
+                    <span>❓ 核心问题：当前阶段是否适合新玩家进入？</span>
+                    <span>📅 2026-05-21</span>
+                </div>
+            </header>
+
+            <!-- 目录页 -->
+            <div class="toc-page" id="toc">
+                <h2 class="toc-page-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                    目录
+                </h2>
+                <ul class="toc-list">
+                    <li class="toc-list-item">
+                        <span class="toc-number">摘要</span>
+                        <span class="toc-text">执行摘要</span>
+                        <span class="toc-page-num">第2页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">第一章</span>
+                        <span class="toc-text">市场规模测算</span>
+                        <span class="toc-page-num">第3页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">第二章</span>
+                        <span class="toc-text">竞争格局分析</span>
+                        <span class="toc-page-num">第6页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">第三章</span>
+                        <span class="toc-text">针对用户问题的深度分析</span>
+                        <span class="toc-page-num">第9页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">第四章</span>
+                        <span class="toc-text">你可能没想到的机会</span>
+                        <span class="toc-page-num">第15页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">第五章</span>
+                        <span class="toc-text">后续行动清单</span>
+                        <span class="toc-page-num">第17页</span>
+                    </li>
+                    <li class="toc-list-item">
+                        <span class="toc-number">附录</span>
+                        <span class="toc-text">数据源、证据卡片、假设验证</span>
+                        <span class="toc-page-num">第20页</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 执行摘要 -->
+            <section id="summary">
+                <h2>执行摘要</h2>
+                
+                <div class="admonition success">
+                    <div class="admonition-title">✓ 核心结论</div>
+                    <p>本报告认为，AI写作工具市场<strong>谨慎进入</strong>。虽然整体市场规模较大，但通用赛道已被头部占据，建议聚焦垂直细分场景切入。</p>
+                </div>
+
+                <h3>关键判断</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>维度</th>
+                            <th>判断</th>
+                            <th>置信度</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>市场空间</td>
+                            <td>大</td>
+                            <td>★★★</td>
+                        </tr>
+                        <tr>
+                            <td>竞争激烈度</td>
+                            <td>高</td>
+                            <td>★★★</td>
+                        </tr>
+                        <tr>
+                            <td>进入难度</td>
+                            <td>中高</td>
+                            <td>★★☆</td>
+                        </tr>
+                        <tr>
+                            <td>商业化可行性</td>
+                            <td>中</td>
+                            <td>★★☆</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- 第一章 -->
+            <section id="market-size">
+                <h2>一、市场规模测算</h2>
+                
+                <div class="admonition info">
+                    <div class="admonition-title">ℹ 测算方法</div>
+                    <p>采用"自上而下 + 自下而上"双向验证法</p>
+                </div>
+
+                <h3 id="market-size-tam">1.1 TAM（总潜在市场）</h3>
+                <p>中国内容创作市场规模约 <strong>5000亿元</strong></p>
+                
+                <pre><code>测算逻辑：
+- 中国文字工作者数量：约3000万人
+- 年均内容创作支出：约1.5万元/人
+- 潜在市场规模：3000万 × 1.5万 = 4500亿元
+- 考虑音频/视频脚本等增量：约5000亿元</code></pre>
+
+                <h3 id="market-size-sam">1.2 SAM（可服务市场）</h3>
+                <p>AI写作工具可服务市场约 <strong>200亿元</strong></p>
+
+                <h3 id="market-size-som">1.3 SOM（可获得市场）</h3>
+                <p>新玩家未来3年可能获得市场约 <strong>5-20亿元</strong></p>
+
+                <div class="admonition warning">
+                    <div class="admonition-title">⚠ 数据限制说明</div>
+                    <p>由于AI写作工具属于新兴赛道，公开市场规模数据较少。上述测算基于假设推算，实际数据需通过一手调研验证。</p>
+                </div>
+            </section>
+
+            <!-- 第二章 -->
+            <section id="competition">
+                <h2>二、竞争格局分析</h2>
+                
+                <div class="admonition info">
+                    <div class="admonition-title">💡 分析框架</div>
+                    <p>采用 Porter 五力 + 战略集团图双重分析</p>
+                </div>
+
+                <h3 id="competition-players">2.1 头部玩家</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>玩家</th>
+                            <th>定位</th>
+                            <th>核心优势</th>
+                            <th>主要短板</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>文心一言</td>
+                            <td>通用AI助手</td>
+                            <td>百度生态、技术积累</td>
+                            <td>写作场景不聚焦</td>
+                        </tr>
+                        <tr>
+                            <td>讯飞星火</td>
+                            <td>办公场景</td>
+                            <td>语音技术、企业客户</td>
+                            <td>创作能力不足</td>
+                        </tr>
+                        <tr>
+                            <td>字语智能</td>
+                            <td>垂直写作</td>
+                            <td>场景聚焦、模板丰富</td>
+                            <td>品牌知名度低</td>
+                        </tr>
+                        <tr>
+                            <td>Jasper</td>
+                            <td>海外营销</td>
+                            <td>英文内容、营销场景</td>
+                            <td>中文支持弱</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="competition-porter">2.2 Porter 五力评分</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>力量</th>
+                            <th>评分</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>现有竞争者强度</td>
+                            <td>4/5</td>
+                            <td>头部已占据，竞争激烈</td>
+                        </tr>
+                        <tr>
+                            <td>新进入者威胁</td>
+                            <td>3/5</td>
+                            <td>技术门槛降低，但获客难</td>
+                        </tr>
+                        <tr>
+                            <td>替代品威胁</td>
+                            <td>3/5</td>
+                            <td>传统写作、模板工具</td>
+                        </tr>
+                        <tr>
+                            <td>买方议价能力</td>
+                            <td>4/5</td>
+                            <td>用户选择多，价格敏感</td>
+                        </tr>
+                        <tr>
+                            <td>供应商议价能力</td>
+                            <td>3/5</td>
+                            <td>大模型API供应商集中</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- 第三章：深度分析 - 包含丰富的组件示例 -->
+            <section id="deep-analysis">
+                <h2>三、针对用户问题的深度分析</h2>
+                
+                <div class="admonition info">
+                    <div class="admonition-title">❓ 用户核心问题</div>
+                    <p>"AI写作工具这个赛道值得做吗？"</p>
+                </div>
+
+                <p>我将这个问题拆解为 <strong>5个关键子问题</strong>，逐一进行深度分析：</p>
+
+                <h3>3.1 子问题1：市场规模是否足够支撑新玩家？</h3>
+
+                <h4>证据收集</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>来源</th>
+                            <th>数据</th>
+                            <th>可信度</th>
+                            <th>时效性</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>艾瑞咨询《2023中国AI+营销报告》</td>
+                            <td>AI营销市场规模约150亿</td>
+                            <td>★★★</td>
+                            <td>2023 Q2</td>
+                        </tr>
+                        <tr>
+                            <td>IDC《中国AI软件市场预测》</td>
+                            <td>AI内容生成市场约80亿</td>
+                            <td>★★★</td>
+                            <td>2024 Q1</td>
+                        </tr>
+                        <tr>
+                            <td>公开财报数据推算</td>
+                            <td>头部AI写作公司年收入约5-10亿</td>
+                            <td>★★☆</td>
+                            <td>2024</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4>多维度分析</h4>
+                
+                <div class="compare-box">
+                    <div class="compare-item left">
+                        <div class="compare-title">✓ 支持观点（市场够大）</div>
+                        <ul>
+                            <li>AI写作是内容产业数字化转型的核心环节，长期看空间巨大</li>
+                            <li>对比海外市场（Jasper估值15亿美元），中国市场至少应有同等规模</li>
+                            <li>企业降本增效需求明确，付费意愿在提升</li>
+                        </ul>
+                    </div>
+                    <div class="compare-item right">
+                        <div class="compare-title">✗ 反对观点（市场可能被高估）</div>
+                        <ul>
+                            <li>目前市场规模测算多基于"AI渗透率的乐观假设"</li>
+                            <li>很多"AI写作"实际上是模板工具换皮，真实AI使用率不高</li>
+                            <li>内容创作市场的核心仍是"人"，AI是辅助工具而非替代</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h4>深度讲解</h4>
+
+                <p><strong>这些证据意味着什么？</strong></p>
+
+                <p>市场规模不是"有没有"的问题，而是"何时爆发"的问题。当前150-200亿的市场规模中，真正由AI原生创造的增量可能只有20-30%。这意味着：</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">短期（1-2年）</div>
+                            <p>市场规模增长可能低于预期，因为用户教育和习惯养成需要时间</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">中期（3-5年）</div>
+                            <p>随着AI能力跃升和用户习惯形成，市场可能迎来爆发</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">关键变量</div>
+                            <p>大模型的内容生成质量、企业的数字化转型进度、监管态度</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h4>结论与置信度</h4>
+
+                <div class="admonition success">
+                    <div class="admonition-title">结论</div>
+                    <p>市场规模<strong>中长期看足够大</strong>，但<strong>短期可能低于预期</strong>，需要有耐心</p>
+                </div>
+
+                <p><strong>置信度</strong>：★★☆（中）</p>
+
+                <!-- 折叠面板示例 -->
+                <details class="details">
+                    <summary class="details-summary">📎 点击查看详细数据来源和计算过程</summary>
+                    <div class="details-content">
+                        <h5>数据来源详情</h5>
+                        <ul>
+                            <li><strong>艾瑞咨询</strong>：报告发布于2023年Q2，样本覆盖300+企业，调研周期3个月</li>
+                            <li><strong>IDC</strong>：预测模型基于2022-2024年历史数据，采用时间序列分析</li>
+                            <li><strong>财报数据</strong>：来自科大讯飞、百度等上市公司2023年年报</li>
+                        </ul>
+                        <h5>计算过程</h5>
+                        <pre><code>TAM = 文字工作者数量 × 年均创作支出
+    = 3000万 × 1.5万
+    = 4500亿元
+
+考虑音频/视频脚本等增量：+500亿元
+
+最终TAM ≈ 5000亿元</code></pre>
+                    </div>
+                </details>
+            </section>
+
+            <!-- 更多章节... -->
+            
+            <!-- Footer -->
+            <footer class="footer">
+                <p>本报告由 AI 调研助手生成 | 数据截止日期：2026-05-21</p>
+                <p>仅供参考，决策请结合实际情况</p>
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        // 主题切换
+        const themeBtn = document.getElementById('themeBtn');
+        const html = document.documentElement;
+        
+        themeBtn.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+        
+        // 加载保存的主题
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme) {
+            html.setAttribute('data-theme', savedTheme);
+        }
+        
+        // 显示设置下拉菜单
+        const displayDropdown = document.getElementById('displayDropdown');
+        const displayBtn = document.getElementById('displayBtn');
+        
+        displayBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            displayDropdown.classList.toggle('active');
+        });
+        
+        // 点击外部关闭下拉菜单
+        document.addEventListener('click', () => {
+            displayDropdown.classList.remove('active');
+        });
+        
+        // 字号切换
+        const fontSizeOptions = document.querySelectorAll('[data-font-size]');
+        fontSizeOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                const size = option.getAttribute('data-font-size');
+                html.setAttribute('data-font-size', size);
+                localStorage.setItem('fontSize', size);
+                
+                // 更新选中状态
+                fontSizeOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+            });
+        });
+        
+        // 内容宽度切换
+        const contentWidthOptions = document.querySelectorAll('[data-content-width]');
+        contentWidthOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                const width = option.getAttribute('data-content-width');
+                html.setAttribute('data-content-width', width);
+                localStorage.setItem('contentWidth', width);
+                
+                // 更新选中状态
+                contentWidthOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+            });
+        });
+        
+        // 加载保存的设置
+        const savedFontSize = localStorage.getItem('fontSize') || 'medium';
+        const savedContentWidth = localStorage.getItem('contentWidth') || 'default';
+        
+        html.setAttribute('data-font-size', savedFontSize);
+        html.setAttribute('data-content-width', savedContentWidth);
+        
+        // 更新UI选中状态
+        document.querySelector(`[data-font-size="${savedFontSize}"]`)?.classList.add('active');
+        document.querySelector(`[data-content-width="${savedContentWidth}"]`)?.classList.add('active');
+        
+        // 侧边栏切换
+        const sidebarBtn = document.getElementById('sidebarBtn');
+        
+        sidebarBtn.addEventListener('click', () => {
+            const currentSidebar = html.getAttribute('data-sidebar');
+            const newSidebar = currentSidebar === 'hidden' ? 'visible' : 'hidden';
+            html.setAttribute('data-sidebar', newSidebar);
+            sidebarBtn.classList.toggle('active', newSidebar === 'visible');
+        });
+        
+        // 目录高亮
+        const tocLinks = document.querySelectorAll('.toc-link');
+        const sections = document.querySelectorAll('section[id], h2[id], h3[id]');
+        
+        function highlightTOC() {
+            const scrollPos = window.scrollY + 100;
+            
+            sections.forEach((section) => {
+                const sectionTop = section.offsetTop;
+                const sectionBottom = sectionTop + section.offsetHeight;
+                
+                if (scrollPos >= sectionTop && scrollPos < sectionBottom) {
+                    tocLinks.forEach(link => link.classList.remove('active'));
+                    const activeLink = document.querySelector(`.toc-link[href="#${section.id}"]`);
+                    if (activeLink) {
+                        activeLink.classList.add('active');
+                    }
+                }
+            });
+        }
+        
+        window.addEventListener('scroll', highlightTOC);
+        highlightTOC();
+        
+        // 平滑滚动
+        tocLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href').substring(1);
+                const targetElement = document.getElementById(targetId);
+                if (targetElement) {
+                    const offsetTop = targetElement.offsetTop - 80;
+                    window.scrollTo({
+                        top: offsetTop,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
