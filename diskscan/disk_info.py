@@ -27,15 +27,8 @@ def get_disk_info(drive_letter: str) -> DiskInfo:
 
     drive_type = DRIVE_TYPES.get(drive_type_code, "Unknown")
 
-    # 如果类型为 Fixed 或 Removable，尝试通过 WMI 获取更准确的信息
-    if drive_type in ("Fixed", "Removable"):
-        try:
-            wmi_type = _get_drive_type_from_wmi(letter)
-            if wmi_type:
-                logger.debug("WMI 类型覆盖: %s -> %s", drive_type, wmi_type)
-                drive_type = wmi_type
-        except Exception as e:
-            logger.warning("WMI 查询失败: %s", e)
+    # WMI 精确类型查询由调用方批量处理（get_all_drive_types_wmi），
+    # 避免逐个磁盘启动 PowerShell 进程导致启动缓慢。
 
     volume_label = ""
     volume_serial = None
@@ -99,3 +92,43 @@ def _get_drive_type_from_wmi(letter: str) -> str | None:
     if out in ("Removable", "Fixed"):
         return out
     return None
+
+
+def get_all_drive_types_wmi() -> dict[str, str]:
+    """一次性批量查询所有逻辑磁盘的接口类型，返回 {盘符: 'Fixed'/'Removable'}。
+
+    比逐个调用 _get_drive_type_from_wmi 快得多（只启动一次 PowerShell）。
+    """
+    script = r"""
+    $result = @{}
+    Get-WmiObject Win32_LogicalDisk | Where-Object { $_.DriveType -eq 3 -or $_.DriveType -eq 2 } | ForEach-Object {
+        $letter = $_.DeviceID.TrimEnd(':')
+        $partition = $_.GetRelated('Win32_LogicalDiskToPartition')
+        if ($partition) {
+            $diskDrive = $partition.GetRelated('Win32_DiskDrive')
+            if ($diskDrive) {
+                $interface = $diskDrive.InterfaceType
+                if ($interface -eq 'USB' -or $interface -eq 'External') {
+                    $result[$letter] = 'Removable'
+                } else {
+                    $result[$letter] = 'Fixed'
+                }
+            }
+        }
+    }
+    $result.GetEnumerator() | ForEach-Object { Write-Output "$($_.Key)=$($_.Value)" }
+    """
+    try:
+        result = subprocess.run(
+            ["powershell", "-Command", script],
+            capture_output=True, text=True, timeout=15,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+        types: dict[str, str] = {}
+        for line in result.stdout.strip().splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                if v in ("Removable", "Fixed"):
+                    types[k.strip()] = v
+        return types
+    except Exception:
+        return {}

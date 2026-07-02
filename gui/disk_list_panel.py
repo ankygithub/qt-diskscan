@@ -278,6 +278,20 @@ class DiskListPanel(QWidget):
         scroll.setWidget(self.container)
         layout.addWidget(scroll)
 
+    def show_loading(self, text: str = "正在加载..."):
+        """显示加载提示（在 set_disks 之前调用）。"""
+        while self.container_layout.count():
+            item = self.container_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._cards.clear()
+
+        label = QLabel(text)
+        label.setAlignment(Qt.AlignCenter)
+        label.setStyleSheet("color:#999;font-size:13px;padding:40px 0;")
+        self.container_layout.addWidget(label)
+        self.container_layout.addStretch()
+
     def set_disks(self, disks: list[DiskInfo]):
         logger.info("刷新磁盘列表: %d 个磁盘", len(disks))
         while self.container_layout.count():

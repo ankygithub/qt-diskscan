@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from diskscan.logger import setup_logger
 from diskscan.paths import DB_PATH, LOGS_DIR, DATA_DIR
 from diskscan.database import Database
-from diskscan.disk_info import get_disk_info
+from diskscan.disk_info import get_disk_info, get_all_drive_types_wmi
 from diskscan.models import DiskInfo, ScanResult
 from diskscan.ignore_config import ensure_default_config
 
@@ -56,7 +56,11 @@ class MainWindow(QMainWindow):
         self._total_queue_tasks: int = 0
 
         self._init_ui()
-        self._refresh_disk_list()
+
+        # 延迟加载磁盘列表：先显示窗口，再后台检测磁盘
+        # 避免 PowerShell WMI 查询阻塞 UI 初始化
+        self.disk_list.show_loading("正在检测磁盘...")
+        QTimer.singleShot(0, self._refresh_disk_list)
 
         # 定时器：状态栏刷新
         self._status_timer = QTimer(self)
@@ -187,39 +191,66 @@ class MainWindow(QMainWindow):
     # ===== 事件处理 =====
 
     def _refresh_disk_list(self):
-        """重新检测所有磁盘并刷新列表。"""
+        """重新检测所有磁盘并刷新列表。
+
+        优化点：
+        1. 批量 WMI 查询（一次 PowerShell 获取所有磁盘类型）
+        2. 数据库查询提前到循环外
+        3. 避免阻塞 UI 主线程（由 QTimer.singleShot 调用）
+        """
         logger.info("刷新磁盘列表...")
+        t0 = time.time()
         import string
         import ctypes
 
+        # 批量获取 WMI 磁盘类型（只启动一次 PowerShell）
+        wmi_types = get_all_drive_types_wmi()
+
+        # 数据库查询只执行一次
+        db_disks = self._db.get_all_disks()
+        db_by_serial = {d.volume_serial: d for d in db_disks if d.volume_serial}
+        db_by_letter = {d.drive_letter.rstrip(":").upper(): d for d in db_disks}
+
         online_letters: set[str] = set()
-        disks = []
+        disks: list[DiskInfo] = []
+
         for letter in string.ascii_uppercase:
             drive = f"{letter}:\\"
-            if ctypes.windll.kernel32.GetDriveTypeW(drive) > 1:
-                info = get_disk_info(f"{letter}:")
-                # 与数据库合并：如果数据库中有相同 serial，保留 scan_time
-                db_disks = self._db.get_all_disks()
-                for db_d in db_disks:
-                    if db_d.volume_serial and db_d.volume_serial == info.volume_serial:
-                        info.id = db_d.id
-                        info.scan_time = db_d.scan_time
-                        break
-                disks.append(info)
-                online_letters.add(info.drive_letter.rstrip(":"))
-                # upsert 到数据库（更新在线状态、容量等）
-                self._db.upsert_disk(info)
+            drive_type_code = ctypes.windll.kernel32.GetDriveTypeW(drive)
+            if drive_type_code <= 1:
+                continue
 
-        # 从数据库加载已扫描过的离线磁盘，并更新数据库中的离线状态
-        for db_d in self._db.get_all_disks():
-            if db_d.scan_time and db_d.drive_letter.rstrip(":") not in online_letters:
+            # 直接用 ctypes 获取基本信息（快）
+            info = get_disk_info(f"{letter}:")
+
+            # 用批量 WMI 结果覆盖类型（避免逐个启动 PowerShell）
+            wmi_type = wmi_types.get(letter)
+            if wmi_type:
+                info.drive_type = wmi_type
+
+            # 与数据库合并：优先用 serial 匹配，其次用盘符
+            db_match = db_by_serial.get(info.volume_serial)
+            if db_match is None:
+                db_match = db_by_letter.get(letter)
+            if db_match:
+                info.id = db_match.id
+                info.scan_time = db_match.scan_time
+
+            disks.append(info)
+            online_letters.add(info.drive_letter.rstrip(":"))
+            self._db.upsert_disk(info)
+
+        # 从数据库加载已扫描过的离线磁盘
+        for db_d in db_disks:
+            if db_d.scan_time and db_d.drive_letter.rstrip(":").upper() not in online_letters:
                 db_d.is_online = False
                 self._db.upsert_disk(db_d)
                 disks.append(db_d)
 
         self.disk_list.set_disks(disks)
-        logger.info("磁盘列表刷新完成: %d 个磁盘（含 %d 个离线）", len(disks),
-                      sum(1 for d in disks if not d.is_online))
+        elapsed = time.time() - t0
+        logger.info("磁盘列表刷新完成: %d 个磁盘（含 %d 个离线），耗时 %.2fs",
+                    len(disks), sum(1 for d in disks if not d.is_online), elapsed)
 
     def _on_disk_selected(self, drive_letter: str):
         """用户点击磁盘卡片。"""

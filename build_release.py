@@ -24,6 +24,7 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 VERSION_FILE = os.path.join(PROJECT_ROOT, "version.txt")
 RELEASE_BASE = os.path.join(PROJECT_ROOT, "release")
 SPEC_FILE = os.path.join(PROJECT_ROOT, "DiskScan.spec")
+ICON_FILE = os.path.join(PROJECT_ROOT, "assets", "icon", "diskscan.ico")
 
 
 def read_version() -> str:
@@ -57,11 +58,15 @@ def build_exe() -> str:
                 os.remove(path)
 
     # 在项目根目录下运行 PyInstaller
+    # --add-data: 将图标文件打包到输出目录，供运行时读取
+    icon_dest = "diskscan.ico"
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--onefile",
+        "--onedir",          # 目录模式：启动快，无需解压
         "--noconsole",
         "--name", "DiskScan",
+        "--icon", ICON_FILE,
+        "--add-data", f"{ICON_FILE}{os.pathsep}{icon_dest}",
         "--distpath", os.path.join(PROJECT_ROOT, "release", "_build"),
         "--workpath", os.path.join(PROJECT_ROOT, "build"),
         "--specpath", PROJECT_ROOT,
@@ -75,13 +80,14 @@ def build_exe() -> str:
         print(result.stderr[-2000:])
         sys.exit(1)
 
-    exe_path = os.path.join(PROJECT_ROOT, "release", "_build", "DiskScan.exe")
+    exe_dir = os.path.join(PROJECT_ROOT, "release", "_build", "DiskScan")
+    exe_path = os.path.join(exe_dir, "DiskScan.exe")
     if not os.path.exists(exe_path):
         print("[ERROR] 编译后未找到 DiskScan.exe")
         sys.exit(1)
 
     print(f"  [OK] 编译成功: {exe_path}")
-    return exe_path
+    return exe_dir
 
 
 def init_empty_database(db_path: str):
@@ -166,7 +172,7 @@ def init_default_config(config_path: str):
     print(f"  [OK] 默认配置已创建: {config_path}")
 
 
-def publish_release(exe_path: str, version: str):
+def publish_release(exe_dir: str, version: str):
     """组织发布目录结构。"""
     print("=" * 60)
     print(f"  [2/3] 组织 release/v{version} 目录 ...")
@@ -183,10 +189,21 @@ def publish_release(exe_path: str, version: str):
     # 创建目录结构
     os.makedirs(logs_dir, exist_ok=True)
 
-    # 复制 exe
-    target_exe = os.path.join(release_dir, "DiskScan.exe")
-    shutil.copy2(exe_path, target_exe)
-    print(f"  [OK] 复制 exe: {target_exe}")
+    # 复制整个编译目录（onedir 模式：exe + 所有依赖）
+    for item in os.listdir(exe_dir):
+        src = os.path.join(exe_dir, item)
+        dst = os.path.join(release_dir, item)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+    print(f"  [OK] 复制编译产物到: {release_dir}")
+
+    # 确保图标文件在 exe 同级目录（运行时窗口图标读取用）
+    icon_in_release = os.path.join(release_dir, "diskscan.ico")
+    if not os.path.exists(icon_in_release):
+        shutil.copy2(ICON_FILE, icon_in_release)
+        print(f"  [OK] 复制图标到: {icon_in_release}")
 
     # 初始化空数据库
     init_empty_database(os.path.join(data_dir, "diskscan.db"))
@@ -202,6 +219,7 @@ def publish_release(exe_path: str, version: str):
     print(f"\n  [OK] 发布目录已就绪:")
     print(f"       {release_dir}")
     print(f"       ├── DiskScan.exe")
+    print(f"       ├── ... (依赖文件)")
     print(f"       └── data/")
     print(f"           ├── diskscan.db")
     print(f"           ├── scan_ignore.json")
